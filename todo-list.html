@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Todo List</title>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --paper: #faf6f0;
+      --paper2: #f5efe6;
+      --ink: #2c2416;
+      --ink-light: #6b5a42;
+      --ink-faint: #b8a898;
+      --line: #ddd5c8;
+      --line2: #c8bfb5;
+      --red-pen: #c0392b;
+      --blue-pen: #2563a8;
+      --green-pen: #1a7a3f;
+      --orange-pen: #c06010;
+      --shadow: rgba(60,40,10,0.13);
+    }
+
+    body {
+      min-height: 100vh;
+      background: #e8e0d5;
+      background-image:
+        repeating-linear-gradient(
+          45deg,
+          transparent,
+          transparent 40px,
+          rgba(180,165,145,0.08) 40px,
+          rgba(180,165,145,0.08) 41px
+        );
+      display: flex;
+      justify-content: center;
+      padding: 2.5rem 1rem 4rem;
+      font-family: 'Kalam', cursive;
+    }
+
+    /* ── Notebook ── */
+    .notebook {
+      width: 100%;
+      max-width: 580px;
+      background: var(--paper);
+      border-radius: 3px 12px 12px 3px;
+      box-shadow:
+        -4px 0 0 #b0a090,
+        0 6px 24px var(--shadow),
+        0 2px 6px rgba(60,40,10,0.10);
+      position: relative;
+      padding: 2rem 2.5rem 2.5rem 3.5rem;
+      /* Ruled lines */
+      background-image:
+        repeating-linear-gradient(
+          to bottom,
+          transparent,
+          transparent 31px,
+          var(--line) 31px,
+          var(--line) 32px
+        );
+      background-position: 0 48px;
+    }
+
+    /* Left binding holes */
+    .notebook::before {
+      content: '';
+      position: absolute;
+      left: -8px;
+      top: 0;
+      bottom: 0;
+      width: 16px;
+      background:
+        radial-gradient(circle 5px at 50% 80px, #b0a090 40%, transparent 41%),
+        radial-gradient(circle 5px at 50% 200px, #b0a090 40%, transparent 41%),
+        radial-gradient(circle 5px at 50% 320px, #b0a090 40%, transparent 41%),
+        radial-gradient(circle 5px at 50% 440px, #b0a090 40%, transparent 41%),
+        radial-gradient(circle 5px at 50% 560px, #b0a090 40%, transparent 41%),
+        radial-gradient(circle 5px at 50% 680px, #b0a090 40%, transparent 41%);
+    }
+
+    /* Red margin line */
+    .notebook::after {
+      content: '';
+      position: absolute;
+      left: 46px;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: rgba(192,57,43,0.28);
+    }
+
+    /* ── Header ── */
+    .header {
+      margin-bottom: 1.6rem;
+      position: relative;
+    }
+
+    .date-stamp {
+      font-family: 'Patrick Hand', cursive;
+      font-size: 13px;
+      color: var(--ink-light);
+      margin-bottom: 4px;
+      transform: rotate(-0.5deg);
+      display: inline-block;
+    }
+
+    .header h1 {
+      font-family: 'Caveat', cursive;
+      font-size: 42px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1;
+      transform: rotate(-1deg);
+      display: inline-block;
+    }
+
+    .header h1 .underline {
+      display: block;
+      height: 3px;
+      background: var(--red-pen);
+      border-radius: 2px;
+      margin-top: 3px;
+      transform: rotate(0.5deg) scaleX(0.92);
+      transform-origin: left;
+      opacity: 0.7;
+    }
+
+    .progress-area {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: var(--line);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid var(--line2);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--green-pen);
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.45s cubic-bezier(0.34,1.4,0.64,1);
+      opacity: 0.75;
+    }
+
+    .progress-txt {
+      font-family: 'Patrick Hand', cursive;
+      font-size: 13px;
+      color: var(--ink-light);
+      white-space: nowrap;
+    }
+
+    /* ── Input area ── */
+    .input-area {
+      margin-bottom: 1.4rem;
+    }
+
+    .input-label {
+      font-family: 'Caveat', cursive;
+      font-size: 18px;
+      color: var(--blue-pen);
+      margin-bottom: 6px;
+      display: block;
+      transform: rotate(-0.4deg);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .task-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid var(--ink-light);
+      padding: 6px 4px 5px;
+      font-family: 'Kalam', cursive;
+      font-size: 17px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .task-input::placeholder { color: var(--ink-faint); font-style: italic; }
+    .task-input:focus { border-bottom-color: var(--blue-pen); }
+
+    .add-btn {
+      background: transparent;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 5px 16px;
+      font-family: 'Caveat', cursive;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.13s;
+      white-space: nowrap;
+    }
+
+    .add-btn:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .add-btn:active { transform: scale(0.96); }
+
+    .cat-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cat-opt { display: none; }
+
+    .cat-opt + label {
+      font-family: 'Patrick Hand', cursive;
+      font-size: 13px;
+      padding: 3px 11px;
+      border-radius: 3px;
+      border: 1.5px solid var(--line2);
+      color: var(--ink-light);
+      cursor: pointer;
+      transition: all 0.13s;
+      background: transparent;
+    }
+
+    #c-work:checked + label     { border-color: var(--blue-pen);   color: var(--blue-pen);   background: rgba(37,99,168,0.07); }
+    #c-personal:checked + label { border-color: var(--green-pen);  color: var(--green-pen);  background: rgba(26,122,63,0.07); }
+    #c-shopping:checked + label { border-color: var(--orange-pen); color: var(--orange-pen); background: rgba(192,96,16,0.07); }
+    #c-other:checked + label    { border-color: var(--ink-light);  color: var(--ink);        background: rgba(60,40,10,0.05); }
+    .cat-opt + label:hover { border-color: var(--ink-light); color: var(--ink); }
+
+    /* ── Filters ── */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 1.2rem;
+    }
+
+    .filter-btn {
+      font-family: 'Patrick Hand', cursive;
+      font-size: 13px;
+      padding: 3px 12px;
+      border: 1.5px solid var(--line2);
+      border-radius: 99px;
+      background: transparent;
+      color: var(--ink-light);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .filter-btn:hover { border-color: var(--ink-light); color: var(--ink); }
+
+    .filter-btn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+    }
+
+    /* ── Section titles ── */
+    .section-title {
+      font-family: 'Caveat', cursive;
+      font-size: 16px;
+      color: var(--ink-light);
+      margin: 1rem 0 0.4rem;
+      padding-bottom: 2px;
+      border-bottom: 1.5px dashed var(--line2);
+    }
+
+    /* ── Task items ── */
+    .task-list { display: flex; flex-direction: column; gap: 2px; }
+
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 7px 6px 7px 2px;
+      border-radius: 4px;
+      transition: background 0.12s;
+      animation: popIn 0.18s ease both;
+      position: relative;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateX(-6px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .task-item:hover { background: rgba(60,40,10,0.04); }
+    .task-item.done { opacity: 0.5; }
+
+    /* Hand-drawn checkbox */
+    .chk-wrap {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      cursor: pointer;
+    }
+
+    .chk-wrap input { position: absolute; opacity: 0; width: 0; height: 0; }
+
+    .chk-box {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--ink-light);
+      border-radius: 3px;
+      background: transparent;
+      position: relative;
+      transition: border-color 0.13s;
+      /* Slight imperfect angle */
+      transform: rotate(-0.8deg);
+    }
+
+    .chk-wrap:hover .chk-box { border-color: var(--ink); }
+
+    .chk-mark {
+      display: none;
+      position: absolute;
+      top: -4px;
+      left: 2px;
+      font-family: 'Caveat', cursive;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--green-pen);
+      line-height: 1;
+      transform: rotate(-8deg);
+    }
+
+    .chk-wrap input:checked ~ .chk-box .chk-mark { display: block; }
+
+    .task-text {
+      flex: 1;
+      font-family: 'Kalam', cursive;
+      font-size: 17px;
+      color: var(--ink);
+      line-height: 1.45;
+      padding-top: 1px;
+      word-break: break-word;
+      transition: color 0.15s;
+    }
+
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      text-decoration-color: var(--red-pen);
+      text-decoration-thickness: 2px;
+      color: var(--ink-faint);
+    }
+
+    .cat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 6px;
+    }
+
+    .dot-work     { background: var(--blue-pen); }
+    .dot-personal { background: var(--green-pen); }
+    .dot-shopping { background: var(--orange-pen); }
+    .dot-other    { background: var(--ink-faint); }
+
+    .del-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: 'Caveat', cursive;
+      font-size: 20px;
+      color: var(--ink-faint);
+      padding: 0 4px;
+      opacity: 0;
+      transition: opacity 0.12s, color 0.12s;
+      line-height: 1;
+      margin-top: 1px;
+    }
+
+    .task-item:hover .del-btn { opacity: 1; }
+    .del-btn:hover { color: var(--red-pen); }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      padding: 3rem 0 2rem;
+      color: var(--ink-faint);
+      font-family: 'Caveat', cursive;
+      font-size: 22px;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      margin-top: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .footer-note {
+      font-family: 'Patrick Hand', cursive;
+      font-size: 12px;
+      color: var(--ink-faint);
+      font-style: italic;
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      font-family: 'Patrick Hand', cursive;
+      font-size: 13px;
+      color: var(--red-pen);
+      cursor: pointer;
+      text-decoration: underline;
+      opacity: 0.7;
+      transition: opacity 0.12s;
+    }
+
+    .clear-btn:hover { opacity: 1; }
+
+    /* Tape decoration */
+    .tape {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      width: 60px;
+      height: 22px;
+      background: rgba(255,240,120,0.55);
+      border-radius: 2px;
+      box-shadow: 0 1px 3px rgba(60,40,10,0.12);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="notebook">
+    <div class="tape"></div>
+
+    <div class="header">
+      <span class="date-stamp" id="dateStamp"></span>
+      <h1>My Todo List <span class="underline"></span></h1>
+      <div class="progress-area">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="progress-txt" id="progressTxt">0 of 0 done</span>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <span class="input-label">✏️ add a new task —</span>
+      <div class="input-row">
+        <input class="task-input" type="text" id="taskInput" placeholder="write something here..." maxlength="120"/>
+        <button class="add-btn" onclick="addTask()">+ Add</button>
+      </div>
+      <div class="cat-row">
+        <input type="radio" name="cat" id="c-work" class="cat-opt" value="work" checked/>
+        <label for="c-work">Work</label>
+        <input type="radio" name="cat" id="c-personal" class="cat-opt" value="personal"/>
+        <label for="c-personal">Personal</label>
+        <input type="radio" name="cat" id="c-shopping" class="cat-opt" value="shopping"/>
+        <label for="c-shopping">Shopping</label>
+        <input type="radio" name="cat" id="c-other" class="cat-opt" value="other"/>
+        <label for="c-other">Other</label>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <button class="filter-btn active" data-filter="all"      onclick="setFilter(this)">All</button>
+      <button class="filter-btn"        data-filter="active"   onclick="setFilter(this)">Active</button>
+      <button class="filter-btn"        data-filter="done"     onclick="setFilter(this)">Done</button>
+      <button class="filter-btn"        data-filter="work"     onclick="setFilter(this)">Work</button>
+      <button class="filter-btn"        data-filter="personal" onclick="setFilter(this)">Personal</button>
+      <button class="filter-btn"        data-filter="shopping" onclick="setFilter(this)">Shopping</button>
+    </div>
+
+    <div id="taskList" class="task-list"></div>
+
+    <div class="footer">
+      <span class="footer-note">keep going, you're doing great ✨</span>
+      <button class="clear-btn" id="clearBtn" onclick="clearDone()" style="display:none">erase completed</button>
+    </div>
+  </div>
+
+  <script>
+    // Set date
+    const d = new Date();
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('dateStamp').textContent =
+      `${days[d.getDay()]}, ${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+
+    let tasks = [
+      { id: 1, text: 'Finish the project report', cat: 'work',     done: false },
+      { id: 2, text: 'Pick up milk and bread',    cat: 'shopping', done: false },
+      { id: 3, text: 'Call grandma',              cat: 'personal', done: true  },
+    ];
+    let filter = 'all';
+    let nextId = 4;
+
+    function getSelectedCat() {
+      return document.querySelector('input[name="cat"]:checked').value;
+    }
+
+    function addTask() {
+      const input = document.getElementById('taskInput');
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      tasks.unshift({ id: nextId++, text, cat: getSelectedCat(), done: false });
+      input.value = '';
+      input.focus();
+      render();
+    }
+
+    document.getElementById('taskInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    function toggle(id) {
+      const t = tasks.find(t => t.id === id);
+      if (t) t.done = !t.done;
+      render();
+    }
+
+    function remove(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      render();
+    }
+
+    function clearDone() {
+      tasks = tasks.filter(t => !t.done);
+      render();
+    }
+
+    function setFilter(el) {
+      filter = el.dataset.filter;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      render();
+    }
+
+    const catLabels = { work: 'Work', personal: 'Personal', shopping: 'Shopping', other: 'Other' };
+
+    function esc(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function taskHTML(t) {
+      return `
+        <div class="task-item${t.done ? ' done' : ''}">
+          <label class="chk-wrap">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggle(${t.id})"/>
+            <div class="chk-box"><span class="chk-mark">✓</span></div>
+          </label>
+          <span class="task-text">${esc(t.text)}</span>
+          <span class="cat-dot dot-${t.cat}" title="${catLabels[t.cat]}"></span>
+          <button class="del-btn" onclick="remove(${t.id})" title="Delete">✕</button>
+        </div>`;
+    }
+
+    function render() {
+      const total = tasks.length;
+      const doneCount = tasks.filter(t => t.done).length;
+      const pct = total ? Math.round(doneCount / total * 100) : 0;
+
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressTxt').textContent = `${doneCount} of ${total} done`;
+      document.getElementById('clearBtn').style.display = doneCount > 0 ? 'block' : 'none';
+
+      let visible = tasks;
+      if (filter === 'active') visible = tasks.filter(t => !t.done);
+      else if (filter === 'done') visible = tasks.filter(t => t.done);
+      else if (['work','personal','shopping','other'].includes(filter))
+        visible = tasks.filter(t => t.cat === filter);
+
+      const list = document.getElementById('taskList');
+
+      if (!visible.length) {
+        list.innerHTML = `<div class="empty">nothing here yet — add something! 📝</div>`;
+        return;
+      }
+
+      const active = visible.filter(t => !t.done);
+      const done   = visible.filter(t => t.done);
+      let html = '';
+
+      if (active.length) {
+        if (done.length) html += `<p class="section-title">to do:</p>`;
+        html += active.map(taskHTML).join('');
+      }
+      if (done.length) {
+        html += `<p class="section-title">done ✓</p>`;
+        html += done.map(taskHTML).join('');
+      }
+
+      list.innerHTML = html;
+    }
+
+    render();
+  </script>
+</body>
+</html>
